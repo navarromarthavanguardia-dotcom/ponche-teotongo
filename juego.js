@@ -1518,8 +1518,8 @@ function darkTick(dt, px, pz, live) {
       if ((im.bell -= dt) <= 0 && ring.includes(im) && bellMute <= 0 && d < 16) { const near = clamp(1 - d / 16, 0, 1); im.bell = .13 + 1.2 * (1 - near) ** 1.5; cam.getWorldDirection(wv);
         bell(.12 + .5 * near * near, (wv.z * (im.x - px) - wv.x * (im.z - pz)) / (d + .1) * -1, 1 + .35 * near); }
     }
-    im.g.position.set(L.X + im.x, Math.abs(Math.sin(t * 7 + im.x)) * .08, im.z);
-    im.g.lookAt(scared ? 2 * im.g.position.x - camW.x : camW.x, im.g.position.y, scared ? 2 * im.g.position.z - camW.z : camW.z);
+    im.g.position.set(im.x, Math.abs(Math.sin(t * 7 + im.x)) * .08, im.z);
+    { const wx = L.X + im.x; im.g.lookAt(scared ? 2 * wx - camW.x : camW.x, im.g.position.y, scared ? 2 * im.z - camW.z : camW.z); }
     for (const m of im.reds) m.color.setHex(scared ? 0xf6b3c0 : 0xd4202a);
   }
   if (G3star()) G3star().rotation.y += dt * .8;
