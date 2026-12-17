@@ -161,13 +161,30 @@ function cheer(len) {
   const s = ac.createBufferSource(); s.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = .6;
   const g = ac.createGain(); g.gain.value = .9; s.connect(f); f.connect(g); g.connect(master); s.start(t);
 }
-// música de fiesta (melodía original)
+// música navideña del nivel 1: «Jingle Bells» (villancico de 1857, de dominio público), con cascabeles de trineo y campanas
 const musicGain = ac.createGain(); musicGain.gain.value = 0; musicGain.connect(master);
-const MEL = [67, 67, 72, 72, 71, 69, 67, 0, 65, 65, 69, 69, 67, 65, 64, 0, 67, 69, 71, 74, 77, 74, 71, 67, 72, 67, 64, 67, 72, 0, 0, 0];
-const CH = [[48, [60, 64, 67]], [53, [60, 65, 69]], [55, [59, 62, 65, 67]], [48, [60, 64, 67]]];
+// [nota, duración en octavos]; 0 = silencio
+const SONG = [[76,2],[76,2],[76,4], [76,2],[76,2],[76,4], [76,2],[79,2],[72,3],[74,1], [76,8],
+              [77,2],[77,2],[77,3],[77,1], [77,2],[76,2],[76,2],[76,1],[76,1], [76,2],[74,2],[74,2],[76,2], [74,4],[79,4],
+              [76,2],[76,2],[76,4], [76,2],[76,2],[76,4], [76,2],[79,2],[72,3],[74,1], [76,8],
+              [77,2],[77,2],[77,3],[77,1], [77,2],[76,2],[76,2],[76,1],[76,1], [79,2],[79,2],[77,2],[74,2], [72,8]];
+const MEL = []; for (const [n, d] of SONG) { MEL.push(n); for (let q = 1; q < d; q++) MEL.push(-1); }   // 128 octavos = 16 compases
+// acorde de cada compás: [bajo, notas]
+const C_ = [48, [60, 64, 67]], F_ = [53, [60, 65, 69]], D7 = [50, [62, 66, 72]], G7 = [43, [59, 62, 65]];
+const CH = [C_, C_, C_, C_, F_, C_, D7, G7, C_, C_, C_, C_, F_, C_, G7, C_];
+// campana: tono metálico con resonancia larga
+function chime(f, t, vol) { for (const [m, g, dec] of [[1, 1, 2.2], [2, .5, 1.4], [2.76, .35, 1], [5.4, .15, .5]]) { const o = ac.createOscillator(), e = ac.createGain(); o.type = 'sine'; o.frequency.value = f * m; e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(vol * g, t + .004); e.gain.exponentialRampToValueAtTime(.0001, t + dec); o.connect(e); e.connect(musicGain); o.start(t); o.stop(t + dec + .05); } }
+// cascabeles de trineo
+function sleigh(t, v) {
+  const n = Math.floor(ac.sampleRate * .09), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 5) * (1 + Math.sin(i * .9) * .5);
+  const s0 = ac.createBufferSource(); s0.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 7500; f.Q.value = 1.2;
+  const g = ac.createGain(); g.gain.value = v; s0.connect(f); f.connect(g); g.connect(musicGain); s0.start(t);
+  for (const fr of [2900, 3650, 4400]) { const o = ac.createOscillator(), e = ac.createGain(); o.frequency.value = fr + Math.random() * 120; e.gain.setValueAtTime(v * .06, t); e.gain.exponentialRampToValueAtTime(.0001, t + .12); o.connect(e); e.connect(musicGain); o.start(t); o.stop(t + .15); }
+}
 const mf = m => 440 * Math.pow(2, (m - 69) / 12);
 let musicOn = false, nextT = 0, step = 0;
-const E8 = 60 / 132 / 2;
+const E8 = 60 / 120 / 2;
 function tone(f, t, dur, type, vol, cut) {
   const o = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter();
   o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = cut || 3000;
@@ -184,19 +201,20 @@ function musicTick() {
   if (!musicOn || ac.state !== 'running') return;
   if (nextT < ac.currentTime) nextT = ac.currentTime + .05;
   while (nextT < ac.currentTime + .2) {
-    const s = step, [root, tri] = CH[s >> 3];
-    if (MEL[s]) { tone(mf(MEL[s] + 12), nextT, E8 * 1.6, 'square', .09, 2600); tone(mf(MEL[s]), nextT, E8 * 1.6, 'triangle', .1); }
-    if (s % 4 === 0) tone(mf(root - 12), nextT, E8 * 1.8, 'triangle', .35);
-    if (s % 4 === 2) tone(mf(root - 5), nextT, E8 * 1.8, 'triangle', .3);
-    if (s % 2 === 1) tri.forEach(m => tone(mf(m), nextT, E8 * .8, 'sawtooth', .035, 1800));
-    maraca(nextT, s % 2 ? .25 : .12);
-    step = (s + 1) % 32; nextT += E8;
+    // 8 octavos por compás
+    const s = step, [root, tri] = CH[s >> 3], beat = s % 2 === 0, bar = s % 8 === 0;
+    if (MEL[s] > 0) { let d = 1; while (MEL[s + d] === -1) d++; tone(mf(MEL[s]), nextT, E8 * d * .95, 'triangle', .16); tone(mf(MEL[s] + 12), nextT, E8 * Math.min(d, 2), 'sine', .05); chime(mf(MEL[s] + 12), nextT, .018); }
+    if (bar || s % 8 === 4) tone(mf(root - 12 + (s % 8 === 4 ? 7 : 0)), nextT, E8 * 3.5, 'triangle', .32);
+    if (s % 8 === 2 || s % 8 === 6) tri.forEach(m => tone(mf(m), nextT, E8 * 1.5, 'triangle', .045, 2200));
+    sleigh(nextT, beat ? .55 : .25);
+    if (s === 0 || s === 64) chime(mf(84), nextT, .08);
+    step = (s + 1) % MEL.length; nextT += E8;
   }
 }
 function music(level) { musicOn = level > 0; musicGain.gain.setTargetAtTime(level, ac.currentTime, .3); }
 function say(txt, devil) {
   if (!cfg.voces || !('speechSynthesis' in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt.replace(/[¡!]/g, '')); u.lang = 'es-MX'; u.rate = 1.2; u.pitch = devil ? .4 : 1.3; speechSynthesis.speak(u); } catch (e) {}
+  try { const go = () => { const u = new SpeechSynthesisUtterance(txt.replace(/[¡!]/g, '')); u.lang = 'es-MX'; if (esVoice) u.voice = esVoice; u.rate = 1.2; u.pitch = devil ? .4 : 1.3; speechSynthesis.speak(u); }; if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(go, 150); } else go(); } catch (e) {}
 }
 
 
@@ -422,7 +440,21 @@ function drawStatus() {
 }
 
 /* ================= voz ================= */
-function speak(t) { if (!cfg.voces || !('speechSynthesis' in window)) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/°C/g, 'grados')); u.lang = 'es-MX'; u.rate = 1; speechSynthesis.speak(u); } catch (e) {} }
+// lectura en voz alta: voz en español de México, por frases cortas (Chrome corta las frases largas)
+let esVoice = null, speakT = 0;
+function pickVoice() { const vs = speechSynthesis.getVoices(); esVoice = vs.find(v => v.lang === 'es-MX') || vs.find(v => v.lang.startsWith('es')) || null; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
+function speak(t) {
+  if (!cfg.voces || !('speechSynthesis' in window)) return;
+  try {
+    const parts = t.replace(/°C/g, 'grados').replace(/·/g, '.').split(/(?<=[.!?])\s+/).filter(x => x.trim());
+    const go = () => { if (!esVoice) pickVoice(); for (const p of parts) { const u = new SpeechSynthesisUtterance(p); u.lang = 'es-MX'; if (esVoice) u.voice = esVoice; u.rate = 1; speechSynthesis.speak(u); } };
+    clearTimeout(speakT);
+    // si ya estaba hablando, primero calla y espera un momento: si no, el navegador se salta lo nuevo
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); speakT = setTimeout(go, 150); } else go();
+    if (speechSynthesis.paused) speechSynthesis.resume();
+  } catch (e) {}
+}
 const ding = (...n) => { if (ac.state === 'running') n.forEach((m, i) => { const t = ac.currentTime + i * .09, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = mf(m); g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.3, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .35); o.connect(g); g.connect(master); o.start(t); o.stop(t + .4); }); };
 const splash = () => { if (ac.state === 'running') noise(.35, 1400, .5, 'bandpass', 350); };
 
@@ -626,7 +658,7 @@ function lobbyTick() {
 function waitTick() {
   const ps = livePeers();
   const pending = gslots.filter(s => s !== slot && !results[s]?.fin && ps.some(p => p.slot === s && p.gid === gid));
-  if (!pending.length) { mode = 'results'; beat(); drawMenu(); drawLearned(); music(.1); const w = ranking()[0]; cheer(2.5); speak(w.slot === slot ? (gslots.length > 1 || S.won ? '¡Ganaste! Felicidades.' : '¡Muy bien! Terminaste el recorrido.') : `Ganó ${nameOf(w.slot)}. ¡Muy buen trabajo!`); }
+  if (!pending.length) { mode = 'results'; beat(); drawMenu(); drawLearned(); music(0); const w = ranking()[0]; cheer(2.5); speak(w.slot === slot ? (gslots.length > 1 || S.won ? '¡Ganaste! Felicidades.' : '¡Muy bien! Terminaste el recorrido.') : `Ganó ${nameOf(w.slot)}. ¡Muy buen trabajo!`); }
 }
 setInterval(() => { if (mode === 'lobby') lobbyTick(); if (mode === 'wait') waitTick(); }, 400);
 setInterval(() => { beat(); if (mode === 'lobby' || mode === 'wait') drawMenu(); }, 1500);
@@ -679,25 +711,26 @@ function act(id) {
 function startSolo() { slot = 1; ready = true; startGame({gid: myId + Date.now().toString(36), slots: [1], dur: cfg.dur}); const n = +new URLSearchParams(location.search).get('nivel'); if (n === 2 || n === 3) startLevel(n); }
 function startGame(m) {
   reset(); gid = String(m.gid); gslots = m.slots.filter(s => [1, 2, 3].includes(s)); gameDur = clamp(+m.dur || 300, 60, 900); results = {};
-  mode = 'play'; setPanels(); drawRecipe(); drawStatus(); startLevel(1); music(.07); cheer(1.2); beat();
+  mode = 'play'; setPanels(); drawRecipe(); drawStatus(); startLevel(1); music(.13); cheer(1.2); beat();
 }
 function enter(v) {
   wake(); view = v; $('#layer').classList.add('off');
-  if (mode === 'intro') { music(.07); startSolo(); return; }
+  if (mode === 'intro') { music(.13); startSolo(); return; }
   setPanels(); drawMenu();
 }
 $('#pcBtn').addEventListener('click', () => enter('pc'));
 $('#vrBtn').addEventListener('click', async () => {
-  if ($('#vrBtn').dataset.copy) { const u = location.href.split('?')[0]; try { await navigator.clipboard.writeText(u); $('#net').textContent = '¡Listo! Se copió el enlace. Ábrelo en el navegador de los lentes.'; } catch (e) { $('#net').textContent = 'Abre este enlace en el navegador de los lentes: ' + u; } return; }
   wake();
   try {
     const s = await navigator.xr.requestSession('immersive-vr', {optionalFeatures: ['local-floor', 'hand-tracking']});
-    s.addEventListener('end', () => { hands.forEach(h => letGo(h)); view = 'pc'; $('#layer').classList.remove('off'); $('#vrBtn').textContent = 'Volver a los lentes'; resize(); });
+    s.addEventListener('end', () => { hands.forEach(h => letGo(h)); view = 'pc'; $('#layer').classList.remove('off'); $('#playBtn').textContent = 'Volver a los lentes'; resize(); });
     await renderer.xr.setSession(s); enter('vr');
   } catch (e) { $('#net').textContent = 'No se pudo abrir la realidad virtual en este navegador.'; }
 });
-{ const b = $('#vrBtn'), no = () => { b.disabled = false; b.dataset.copy = '1'; b.textContent = '🥽 Copiar el enlace para los lentes'; $('#noVr').hidden = false; };
-  if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (!ok) return no(); b.disabled = false; b.textContent = 'Entrar con lentes de realidad virtual'; }).catch(no); else no(); }
+// un solo botón: si hay lentes de realidad virtual entra a los lentes; si no, juega en la pantalla (tableta o computadora)
+let vrOk = false;
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { vrOk = ok; }).catch(() => {});
+$('#playBtn').addEventListener('click', () => { if (vrOk) $('#vrBtn').click(); else enter('pc'); });
 
 /* ================= pantalla ================= */
 function setNdc(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); }
@@ -1066,11 +1099,34 @@ const bellWav = (() => {
 const bellEls = [0, 1, 2, 3].map(() => { const e = new Audio(bellWav); e.preload = 'auto'; return e; }); let bellK = 0;
 let bellMode = localStorage.getItem('teotongoBell') || 'web';   // 'web' = audio del juego, 'wav' = archivo de respaldo
 function bellFile(v, up = 1) { const e = bellEls[bellK++ % bellEls.length]; e.volume = clamp(v, 0, 1); e.preservesPitch = false; e.playbackRate = clamp(up, .5, 2); e.currentTime = 0; e.play().catch(() => {}); }
+// suspenso: violines en trémolo, disonantes, que suben poco a poco (sonido de película de misterio), a volumen moderado
+let bellMute = 0;
+function violin(m, t, dur, vol, out, glide = 0) {
+  const f = 440 * 2 ** ((m - 69) / 12), g = ac.createGain(), bp = ac.createBiquadFilter(), lp = ac.createBiquadFilter();
+  bp.type = 'peaking'; bp.frequency.value = 2600; bp.gain.value = 6; bp.Q.value = 1.2; lp.type = 'lowpass'; lp.frequency.value = 4200;
+  for (const det of [-6, 5]) {
+    const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); if (glide) o.frequency.linearRampToValueAtTime(f * 2 ** (glide / 12), t + dur * .8); o.detune.value = det;
+    const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 5.6; vg.gain.value = f * .006; vib.connect(vg); vg.connect(o.frequency);
+    o.connect(bp); o.start(t); vib.start(t); o.stop(t + dur + .1); vib.stop(t + dur + .1);
+  }
+  // trémolo de arco
+  const trem = ac.createOscillator(), tg = ac.createGain(); trem.frequency.value = 11; tg.gain.value = vol * .35; trem.connect(tg); tg.connect(g.gain); trem.start(t); trem.stop(t + dur + .1);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .35); g.gain.setValueAtTime(vol, t + dur - .5); g.gain.linearRampToValueAtTime(.0001, t + dur);
+  bp.connect(lp); lp.connect(g); g.connect(out);
+}
+function suspense() {
+  if (ac.state !== 'running') return; const t = ac.currentTime + .02, out = ac.createGain(); out.gain.value = .32; out.connect(master); bellMute = 2.8;
+  violin(76, t, 2.4, .05, out, 3);      // violín que sube
+  violin(77, t, 2.4, .045, out);        // choca medio tono arriba: tensión
+  violin(64, t + .1, 2.3, .04, out);    // viola
+  violin(48, t, 2.5, .06, out);         // chelo grave
+  violin(54, t + .15, 2.3, .045, out);  // chelo: tritono, suena a misterio
+}
 function bell(v, pan = 0, up = 1) {
   if (v <= 0) return;
   if (bellMode === 'wav') return bellFile(.45 + .55 * v, up);
   if (ac.state !== 'running') { ac.resume().then(() => bell(v, pan, up)).catch(() => bellFile(v, up)); return; }
-  const out = ac.createGain(); out.gain.value = Math.min(1, v) * 2.6;
+  const out = ac.createGain(); out.gain.value = Math.min(1, v) * .75;
   if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1) * .7; out.connect(p); p.connect(bellBus); } else out.connect(bellBus);
   const t0 = ac.currentTime;
   [0, .055 + Math.random() * .02, .12 + Math.random() * .03].forEach((dt, k) => {
@@ -1170,7 +1226,7 @@ function startLevel(n) {
   endMemo(); S.memo = n === 1 ? 'wait' : 0;
   fillLevel(n - 1); S.lvGot = {}; S.lvSeen = []; S.hintT = 0; exitArm = 0; rockT = 7; dv.t = 0; dv.wait = 0; devil.visible = false;
   rocks.forEach(r => { r.on = false; r.m.visible = false; }); L.exit.userData.halo.visible = false;
-  S.doneT = 0; setDark(!!L.dark); darkOff(); if (mode === 'play') music(L.dark ? .025 : .07); if (L.dark) { rig.position.set(L.X - 6.5, 0, .6); S.lt = 0; S.torch = false; seenCells.clear(); pilas.forEach(p => { p.taken = false; p.g.visible = true; }); }
+  S.doneT = 0; setDark(!!L.dark); darkOff(); if (mode === 'play') music(n === 1 ? .13 : 0); if (L.dark) { rig.position.set(L.X - 6.5, 0, .6); S.lt = 0; S.torch = false; seenCells.clear(); pilas.forEach(p => { p.taken = false; p.g.visible = true; }); }
   hideAvatars(); S.gate = n === 3 && shared(); S.gateT = 0; S.endT = 0;
   if (S.gate) { rig.position.x = L.X + (slot - 2) * 1.4; note('Esperando a los demás jugadores…', 4); }
   setPanels(); drawHud(); openCard(n === 3 && shared() ? 'plaza3' : L.card); beat();
@@ -1401,7 +1457,7 @@ const imps = [0, 1, 2, 3, 4, 5].map(() => {
   g.visible = false; LEVELS[2].G.add(g); return {g, reds, on: false, x: 0, z: 0, wait: 0, bell: 0};
 });
 function spawnImp(im, px, pz) {
-  const far = SALIDAS.filter(([x, z]) => Math.hypot(x - px, z - pz) > 11 && Math.hypot(x - px, z - pz) < 26 && !imps.some(o => o !== im && o.on && Math.hypot(o.x - x, o.z - z) < 4));
+  const far = SALIDAS.filter(([x, z]) => Math.hypot(x - px, z - pz) > 9 && Math.hypot(x - px, z - pz) < 19 && !imps.some(o => o !== im && o.on && Math.hypot(o.x - x, o.z - z) < 4));
   const [x, z] = pick(far.length ? far : SALIDAS); Object.assign(im, {on: true, x, z, wait: 1.5}); im.g.visible = true; im.g.position.set(x, 0, z);
 }
 const tdir = new THREE.Vector3(), tpos = new THREE.Vector3();
@@ -1445,8 +1501,9 @@ function darkTick(dt, px, pz, live) {
   // diablitos: uno al principio, más conforme juntas pilas
   if (live) S.lt += dt;
   const want = S.lt < 6 ? 0 : Math.min(imps.length, (S.lt < 25 ? 1 : 2) + S.pilas);
-  imps.forEach((im, k) => { if (k < want && !im.on && live) { spawnImp(im, px, pz); if (k === 0 && !S.seen.includes('diablito')) { note('¡Escucha los cascabeles! Salió un diablito. Si lo alumbras, se aleja.', 5); bell(1); setTimeout(() => bell(1), 350); } } });
+  imps.forEach((im, k) => { if (k < want && !im.on && live) { spawnImp(im, px, pz); if (k === 0 && !S.seen.includes('diablito')) { note('¡Cuidado! Salió un diablito. Cuando se acerque oirás sus cascabeles.', 4); } } });
   if (live && (gT -= dt) <= 0) { gT = .35; flowFrom(px, pz); }
+  if (bellMute > 0) bellMute -= dt;
   const ring = imps.filter(o => o.on).sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)).slice(0, 2);
   for (const im of imps) {
     if (!im.on) continue;
@@ -1455,10 +1512,11 @@ function darkTick(dt, px, pz, live) {
       if (im.wait > 0) im.wait -= dt;
       else if (scared) { const sp = 1.9 * dt; [im.x, im.z] = slide(im.x, im.z, -dx / d * sp, -dz / d * sp, .3); }
       else if (d > .05) { const sp = (d < 16 ? 1.05 : 1.35) * (1 - .04 * imps.filter(o => o.on).length) * dt, [sx, sz] = stepDir(im.x, im.z, px, pz), sl = Math.hypot(sx, sz) || 1; [im.x, im.z] = slide(im.x, im.z, sx / sl * sp, sz / sl * sp, .3); }
-      if (!scared && im.wait <= 0 && d < .8 && S.inv <= 0) { S.inv = 2; const prev = S.bat; S.bat = Math.max(0, S.bat - 10); S.hits++; hurtT = .7; hurtCol = 0xff2040; hands.forEach(h => buzz(h, 1, 260)); if (ac.state === 'running') thump(); laugh(); if (!S.seen.includes('diablito')) openCard('diablito'); else note('¡Un diablito te quitó 10 % de batería!', 3); batWarn(prev); score(); drawHud(); spawnImp(im, px, pz); im.wait = 2.5; }
+      if (!scared && im.wait <= 0 && d < .8 && S.inv <= 0) { S.inv = 2; const prev = S.bat; S.bat = Math.max(0, S.bat - 10); S.hits++; hurtT = .7; hurtCol = 0xff2040; hands.forEach(h => buzz(h, 1, 260)); suspense(); setTimeout(laugh, 2300); if (!S.seen.includes('diablito')) openCard('diablito'); else note('¡Un diablito te quitó 10 % de batería!', 3); batWarn(prev); score(); drawHud(); spawnImp(im, px, pz); im.wait = 2.5; }
       // cascabeles: se oyen desde lejos (40 m); al acercarse suenan más fuerte, más agudo y más seguido
-      if ((im.bell -= dt) <= 0 && ring.includes(im)) { const near = clamp(1 - d / 40, 0, 1); im.bell = .16 + 1.1 * (1 - near) ** 2; cam.getWorldDirection(wv);
-        bell(.55 + .45 * near, (wv.z * (im.x - px) - wv.x * (im.z - pz)) / (d + .1) * -1, 1 + .45 * near * near); }
+      // se oyen hasta 16 m: lejos, tilín lento y bajito; cerca, rápido y más fuerte
+      if ((im.bell -= dt) <= 0 && ring.includes(im) && bellMute <= 0 && d < 16) { const near = clamp(1 - d / 16, 0, 1); im.bell = .13 + 1.2 * (1 - near) ** 1.5; cam.getWorldDirection(wv);
+        bell(.12 + .5 * near * near, (wv.z * (im.x - px) - wv.x * (im.z - pz)) / (d + .1) * -1, 1 + .35 * near); }
     }
     im.g.position.set(L.X + im.x, Math.abs(Math.sin(t * 7 + im.x)) * .08, im.z);
     im.g.lookAt(scared ? 2 * im.g.position.x - camW.x : camW.x, im.g.position.y, scared ? 2 * im.g.position.z - camW.z : camW.z);
@@ -1471,16 +1529,6 @@ function darkOff() { if (typeof mapP !== 'undefined') mapP.mesh.visible = false;
 // con lentes: el botón de agarre prende y apaga la linterna; en pantalla, la tecla F o el botón
 hands.forEach(h => { if (!h.c) return; h.c.addEventListener('squeezestart', () => toggleTorch()); h.c.addEventListener('connected', e => { h.hand = e.data?.handedness; }); });
 addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) toggleTorch(); });
-$('#sndBtn').addEventListener('click', async () => {
-  try { await ac.resume(); } catch (e) {}
-  const m = $('#sndMsg'); m.hidden = false;
-  m.innerHTML = 'Sonido 1 de 2…'; const keep = bellMode; bellMode = 'web'; bell(1, -.6); setTimeout(() => bell(1, .6), 450); setTimeout(() => bell(1), 900);
-  setTimeout(() => { m.innerHTML = 'Sonido 2 de 2…'; bellFile(1); setTimeout(() => bellFile(1, 1.2), 450); setTimeout(() => bellFile(1), 900); }, 2200);
-  setTimeout(() => { bellMode = keep; m.innerHTML = '¿Cuál escuchaste? <button type="button" data-b="web">El 1</button> <button type="button" data-b="wav">Solo el 2</button> <button type="button" data-b="none">Ninguno</button>'; }, 4000);
-});
-$('#sndMsg').addEventListener('click', e => { const b = e.target.dataset?.b; if (!b) return; const m = $('#sndMsg');
-  if (b === 'none') { m.innerHTML = 'No sale el sonido de este navegador. Revisa el <b>mezclador de volumen de Windows</b> (clic derecho en la bocina, junto al reloj): el navegador puede estar silenciado o enviando el sonido a otra salida.'; return; }
-  bellMode = b; localStorage.setItem('teotongoBell', b); m.innerHTML = b === 'wav' ? '¡Listo! El juego usará el sonido 2 para los cascabeles.' : '¡Listo! Los cascabeles funcionan.'; });
 const lampEl = $('#lampBtn'); lampEl.addEventListener('click', e => { e.preventDefault(); toggleTorch(); });
 // cielo y luces del barrio a oscuras
 const DAY = {bg: 0x24083d, hemi: 2.2, sun: 1.3, near: 9};
@@ -1652,4 +1700,4 @@ function frame() {
   swayFlags(t); musicTick(); renderer.render(scene, cam);
 }
 reset(); setPanels(); resize(); renderer.setAnimationLoop(frame);
-if (location.hostname === 'localhost') window.__t = {S, hands, targets, press, drop, act, cam, peers, figs, LEVELS, rig, openFig, endLevel, nextFromSummary, startLevel, goKitchen, keys, memoOpen, info, bellMode: () => bellMode, bellFile, audioPeak: () => { const a = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(a); return Math.max(...a.map(Math.abs)); }, bellTest: v => bell(v), pilas, imps, pickPila, pilaAnswer, toggleTorch, askP, walkable, avatars, figs3, get gslots() { return gslots; }, names, get S2() { return {gate: S.gate, endT: S.endT}; }, get card() { return card; }, get lvl() { return lvl; }, set yaw(v) { yaw = v; }, get o() { return {mode, phase, slot, ready, online, card, freeT, results, gslots, view}; }, skip() { freeT = 0; }, closeCard() { card = null; freeT = 0; drawInfo(); }};
+if (location.hostname === 'localhost') window.__t = {S, hands, targets, press, drop, act, cam, peers, figs, LEVELS, rig, openFig, endLevel, nextFromSummary, startLevel, goKitchen, keys, memoOpen, info, suspense, musicOn: () => musicOn, bellMode: () => bellMode, bellFile, audioPeak: () => { const a = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(a); return Math.max(...a.map(Math.abs)); }, bellTest: v => bell(v), pilas, imps, pickPila, pilaAnswer, toggleTorch, askP, walkable, avatars, figs3, get gslots() { return gslots; }, names, get S2() { return {gate: S.gate, endT: S.endT}; }, get card() { return card; }, get lvl() { return lvl; }, set yaw(v) { yaw = v; }, get o() { return {mode, phase, slot, ready, online, card, freeT, results, gslots, view}; }, skip() { freeT = 0; }, closeCard() { card = null; freeT = 0; drawInfo(); }};

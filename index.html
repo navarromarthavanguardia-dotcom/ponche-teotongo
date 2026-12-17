@@ -46,14 +46,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #lampBtn[data-s=empty]{background:#ff3048;color:#fff}
 #lampBtn.flash{animation:lampFlash .5s 3}
 @keyframes lampFlash{50%{transform:scale(1.15)}}
-#sndMsg{font-size:17px}
-#sndMsg button{font:inherit;font-weight:700;margin:4px;padding:6px 14px;border-radius:12px;border:2px solid #b3125f;background:#fff;color:#b3125f;cursor:pointer}
-.choose{margin:16px 0 6px;font-family:"Lilita One",Montserrat,sans-serif;font-size:24px;color:#5b1a8f;text-align:center}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.two .btn{margin:0;min-height:76px;font-size:20px}
-@media (max-width:560px){.two{grid-template-columns:1fr}}
-body.file #vrBtn,body.file #noVr,body.file #vrWarn{display:none}
-body.file .two{grid-template-columns:1fr}
 #net{margin-top:12px;font-size:13px;font-weight:800;opacity:.9}
 #joy{display:none;position:absolute;z-index:4;left:22px;bottom:22px;width:132px;height:132px;border-radius:50%;background:rgba(58,13,99,.5);border:3px solid var(--yel);touch-action:none;cursor:grab}
 #joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--yel);box-shadow:0 3px 0 #c99a00}
@@ -68,7 +60,7 @@ body.file .two{grid-template-columns:1fr}
   <canvas id="c"></canvas>
   <div id="layer">
     <section class="card">
-      <p class="kick">Juego en 3D para tableta y lentes de realidad virtual · Posada Científica y Cultural</p>
+      <p class="kick">Juego en 3D · Posada Científica y Cultural</p>
       <h1>El ponche de San Miguel Teotongo</h1>
       <p>Recorre el barrio de San Miguel Teotongo en 3 niveles. Encuentra los ingredientes del ponche escondidos en las figuras navideñas y, en la noche, las pilas para tu linterna.</p>
       <ul>
@@ -82,14 +74,8 @@ body.file .two{grid-template-columns:1fr}
         <div><label>Tiempo máximo</label><div class="seg" data-k="dur"><button data-v="360">6 min</button><button data-v="480">8 min</button><button data-v="600">10 min</button></div></div>
         <div><label>Leer en voz alta</label><div class="seg" data-k="voces"><button data-v="1">Sí</button><button data-v="0">No</button></div></div>
       </div>
-      <p class="choose">¿Dónde vas a jugar?</p>
-      <div class="two">
-        <button class="btn" id="pcBtn" type="button">📱 Jugar en tableta</button>
-        <button class="btn" id="vrBtn" type="button" disabled>🥽 Jugar con lentes de realidad virtual</button>
-      </div>
-      <p class="pc" id="noVr" hidden>Este aparato no tiene lentes de realidad virtual. Para los lentes, abre el enlace del juego en el navegador de los lentes.</p>
-      <button class="btn alt" id="sndBtn" type="button">Probar sonido: cascabeles de los diablitos</button>
-      <p class="pc" id="sndMsg" hidden></p>
+      <button class="btn" id="playBtn" type="button">¡A jugar!</button>
+      <button id="pcBtn" type="button" hidden></button><button id="vrBtn" type="button" hidden></button>
       <p class="pc">En computadora: W y S o flechas para avanzar, A y D para girar o arrastra con el mouse; clic para abrir; F para la linterna.</p>
       <p id="net">SECTEI · Centro de Innovación Comunitaria</p>
     </section>
