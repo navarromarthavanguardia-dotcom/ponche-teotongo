@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El ponche de San Miguel Teotongo</title>
+<meta name="claude:search" content="Juego educativo 3D de un jugador para lentes de realidad virtual, ambientado en el barrio de San Miguel Teotongo, Iztapalapa. En tres niveles se recorre un mercado navideño con luces y papel picado, donde se juega un memorama de frutas; una calle empinada con piedras de tezontle; y la plaza del museo comunitario, con un diablito de pastorela. Cada hallazgo abre una ficha ¿Sabías que?.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--pink:#d61a78;--pinkD:#a10f58;--yel:#ffd21f;--pur:#3a0d63;--night:#24083d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;height:100dvh;background:var(--night);color:#fff;font:16px/1.5 Montserrat,system-ui,"Segoe UI",Arial,sans-serif;overflow:hidden}
+header{flex:none;background:#fff;display:flex;justify-content:center;align-items:center;padding:8px 16px;border-bottom:5px solid var(--pink)}
+header img{display:block;height:46px;max-width:100%;object-fit:contain}
+#stage{position:relative;flex:1;overflow:hidden;touch-action:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+#aim{position:absolute;z-index:3;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;border:3px solid var(--yel);box-shadow:0 0 22px var(--yel);display:none;pointer-events:none}
+#layer{position:absolute;inset:0;z-index:6;overflow-y:auto;display:grid;place-items:center;padding:24px 16px;background:rgba(36,8,61,.35)}
+#layer.off{display:none}
+.card{width:min(620px,100%);background:var(--pink);border:4px solid var(--yel);border-radius:26px;padding:24px clamp(18px,4vw,34px) 26px;box-shadow:0 14px 0 var(--pinkD),0 24px 60px rgba(0,0,0,.5);text-align:center}
+.kick{margin:0;font-weight:800;font-size:13px;color:var(--yel)}
+h1{font-family:"Lilita One",Montserrat,sans-serif;font-weight:400;line-height:1.05;margin:6px 0 10px;font-size:clamp(36px,6.5vw,52px);color:var(--yel);text-shadow:0 4px 0 var(--pinkD)}
+.card p{margin:8px 0}
+ul{text-align:start;margin:12px 0;padding:12px 14px 12px 32px;background:rgba(58,13,99,.35);border-radius:16px;font-size:15px}
+li{margin:4px 0}
+.warn{background:var(--yel);color:#4a0030;border-radius:14px;padding:10px 14px;font-weight:800;font-size:15px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;text-align:start;margin-top:14px}
+label{font-weight:800;font-size:13px;color:var(--yel)}
+#sala{display:block;width:100%;margin-top:4px;font:inherit;font-size:18px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;min-height:44px;border-radius:12px;border:2px solid transparent;background:#fff;color:#2a0b2a}
+#sala:focus{outline:none;border-color:var(--yel);box-shadow:0 0 0 3px rgba(255,210,31,.5)}
+.seg{display:flex;background:rgba(58,13,99,.45);border-radius:12px;padding:3px;margin-top:4px}
+.seg button{flex:1;white-space:nowrap;font-size:14px!important;padding:0 4px;min-height:40px;border:0;border-radius:10px;background:transparent;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.seg button.on{background:var(--yel);color:var(--pur)}
+.btn{display:block;width:100%;margin-top:16px;min-height:58px;border:0;border-radius:16px;background:var(--yel);color:#6a0040;font-family:"Lilita One",Montserrat,sans-serif;font-size:25px;cursor:pointer;box-shadow:0 6px 0 #c99a00}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #c99a00}
+.btn:disabled{background:#f3c5dc;color:#7a3a5a;box-shadow:none;font-size:17px;font-family:Montserrat,sans-serif;font-weight:800;cursor:default}
+.btn.alt{background:transparent;color:#fff;border:3px solid #fff;box-shadow:none;font-size:21px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tres{background:rgba(255,255,255,.14);border:2px solid var(--yel);border-radius:14px;padding:10px 14px;text-align:start;font-size:15px;line-height:1.4;margin:10px 0}
+.pc{font-size:12px;opacity:.85;margin:8px 0 0}
+#lampBtn{position:absolute;right:18px;bottom:22px;display:none;min-width:120px;min-height:64px;border:3px solid #fff;border-radius:18px;background:#ffd21f;color:#6a0040;font-family:"Lilita One",Montserrat,sans-serif;font-size:22px;z-index:5;cursor:pointer}
+#lampBtn[data-s=on]{background:#fff1c8;box-shadow:0 0 22px #ffd21f}
+#lampBtn[data-s=empty]{background:#ff3048;color:#fff}
+#lampBtn.flash{animation:lampFlash .5s 3}
+@keyframes lampFlash{50%{transform:scale(1.15)}}
+#sndMsg{font-size:17px}
+#sndMsg button{font:inherit;font-weight:700;margin:4px;padding:6px 14px;border-radius:12px;border:2px solid #b3125f;background:#fff;color:#b3125f;cursor:pointer}
+.choose{margin:16px 0 6px;font-family:"Lilita One",Montserrat,sans-serif;font-size:24px;color:#5b1a8f;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two .btn{margin:0;min-height:76px;font-size:20px}
+@media (max-width:560px){.two{grid-template-columns:1fr}}
+body.file #vrBtn,body.file #noVr,body.file #vrWarn{display:none}
+body.file .two{grid-template-columns:1fr}
+#net{margin-top:12px;font-size:13px;font-weight:800;opacity:.9}
+#joy{display:none;position:absolute;z-index:4;left:22px;bottom:22px;width:132px;height:132px;border-radius:50%;background:rgba(58,13,99,.5);border:3px solid var(--yel);touch-action:none;cursor:grab}
+#joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--yel);box-shadow:0 3px 0 #c99a00}
+#err{display:none;position:absolute;inset:0;z-index:9;place-items:center;padding:24px;text-align:center;background:var(--night)}
+@media (max-width:520px){header img{height:34px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="Gobierno de la Ciudad de México · SECTEI · Centro de Innovación Comunitaria"></header>
+<main id="stage">
+  <canvas id="c"></canvas>
+  <div id="layer">
+    <section class="card">
+      <p class="kick">Juego en 3D para tableta y lentes de realidad virtual · Posada Científica y Cultural</p>
+      <h1>El ponche de San Miguel Teotongo</h1>
+      <p>Recorre el barrio de San Miguel Teotongo en 3 niveles. Encuentra los ingredientes del ponche escondidos en las figuras navideñas y, en la noche, las pilas para tu linterna.</p>
+      <ul>
+        <li><b>Nivel 1:</b> el memorama del mercado. <b>Nivel 2:</b> la calle empinada, con piedras de tezontle. <b>Nivel 3:</b> las calles oscuras: junta 5 pilas para tu linterna y escapa de los diablitos.</li>
+        <li><b>En tableta:</b> la palanca amarilla de la pantalla para caminar, desliza el dedo para mirar, toca las figuras para abrirlas y el botón «Linterna» para prenderla.</li>
+        <li><b>Con los lentes:</b> palanca izquierda para caminar, palanca derecha para girar y gatillo para abrir figuras y tocar botones, y botón de agarre para la linterna.</li>
+        <li>Tienes 3 tazas de ponche como vidas. Cada ingrediente abre una ficha «¿Sabías que…?» y el reloj espera mientras la lees.</li>
+      </ul>
+      <p class="warn" id="vrWarn">Antes de ponerte los lentes, deja libre un espacio de 2 × 2 metros. Los niños juegan con un adulto al lado.</p>
+      <div class="opts">
+        <div><label>Tiempo máximo</label><div class="seg" data-k="dur"><button data-v="360">6 min</button><button data-v="480">8 min</button><button data-v="600">10 min</button></div></div>
+        <div><label>Leer en voz alta</label><div class="seg" data-k="voces"><button data-v="1">Sí</button><button data-v="0">No</button></div></div>
+      </div>
+      <p class="choose">¿Dónde vas a jugar?</p>
+      <div class="two">
+        <button class="btn" id="pcBtn" type="button">📱 Jugar en tableta</button>
+        <button class="btn" id="vrBtn" type="button" disabled>🥽 Jugar con lentes de realidad virtual</button>
+      </div>
+      <p class="pc" id="noVr" hidden>Este aparato no tiene lentes de realidad virtual. Para los lentes, abre el enlace del juego en el navegador de los lentes.</p>
+      <button class="btn alt" id="sndBtn" type="button">Probar sonido: cascabeles de los diablitos</button>
+      <p class="pc" id="sndMsg" hidden></p>
+      <p class="pc">En computadora: W y S o flechas para avanzar, A y D para girar o arrastra con el mouse; clic para abrir; F para la linterna.</p>
+      <p id="net">SECTEI · Centro de Innovación Comunitaria</p>
+    </section>
+  </div>
+  <div id="joy" aria-hidden="true"><i></i></div>
+  <button id="lampBtn" type="button">Linterna</button>
+  <div id="err"><p>Este juego necesita gráficos 3D (WebGL). Ábrelo en un navegador actualizado o en el navegador de los lentes.</p></div>
+</main>
+<script type="module" src="juego.js"></script>
+</body>
+</html>
