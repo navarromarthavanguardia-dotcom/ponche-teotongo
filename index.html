@@ -43,7 +43,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pc{font-size:12px;opacity:.85;margin:8px 0 0}
 #tools{position:absolute;top:10px;right:10px;z-index:6;display:flex;gap:8px;align-items:center}#tools[hidden]{display:none}
 .vbox{display:flex;align-items:center;gap:6px;background:rgba(42,10,74,.85);border:2px solid #ffd21f;border-radius:14px;padding:6px 10px;font-size:20px}
-.vol{width:150px;accent-color:#e4007c;height:28px}
+.vol{width:150px;accent-color:#e4007c;height:28px}.vstep{width:44px;height:44px;border:0;border-radius:12px;font:700 30px/1 "Lilita One",sans-serif;cursor:pointer;color:#fff;background:#e4007c}.vstep[data-d="1"]{background:#2bd94a;color:#06330f}.vtxt{color:#ffd21f;font:800 13px Montserrat,sans-serif;white-space:nowrap}
 #resetBtn{min-height:46px;padding:0 16px;border:2px solid #fff;border-radius:14px;background:#e4007c;color:#fff;font-family:"Lilita One",Montserrat,sans-serif;font-size:20px;cursor:pointer}
 #lampBtn{position:absolute;right:18px;bottom:22px;display:none;min-width:120px;min-height:64px;border:3px solid #fff;border-radius:18px;background:#ffd21f;color:#6a0040;font-family:"Lilita One",Montserrat,sans-serif;font-size:22px;z-index:5;cursor:pointer}
 #lampBtn[data-s=on]{background:#fff1c8;box-shadow:0 0 22px #ffd21f}
@@ -83,7 +83,7 @@ body.on-pres header{padding:12px 16px}body.on-pres header img{height:70px}
 <header><img src="logo.png" alt="Gobierno de la Ciudad de México · SECTEI · Centro de Innovación Comunitaria"></header>
 <main id="stage">
   <canvas id="c"></canvas>
-  <div id="tools" hidden><label class="vbox" aria-label="Volumen"><span>🔈</span><input type="range" class="vol" min="0" max="100" step="5" aria-label="Volumen"><span>🔊</span></label><button id="resetBtn" type="button">Reiniciar</button></div>
+  <div id="tools" hidden><div class="vbox"><button type="button" class="vstep" data-d="-1" aria-label="Bajar volumen">−</button><span class="vtxt">Volumen <b class="vpct">35 %</b></span><input type="range" class="vol" min="0" max="100" step="5" aria-label="Volumen"><button type="button" class="vstep" data-d="1" aria-label="Subir volumen">+</button></div><button id="resetBtn" type="button">Reiniciar</button></div>
   <div id="layer">
     <section id="pres">
       <div class="papel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -97,7 +97,7 @@ body.on-pres header{padding:12px 16px}body.on-pres header img{height:70px}
       </div>
       <button class="btn" id="startBtn" type="button">Iniciar el juego</button>
       <button id="howBtn" type="button">Instrucciones y opciones</button>
-      <p class="ver">Versión del 18 de diciembre · 2</p>
+      <p class="ver">Versión del 18 de diciembre · 3</p>
     </section>
     <section class="card" id="howto" hidden>
       <button id="backBtn" type="button">← Regresar</button>
@@ -126,6 +126,6 @@ body.on-pres header{padding:12px 16px}body.on-pres header img{height:70px}
   <button id="lampBtn" type="button">Linterna</button>
   <div id="err"><p>Este juego necesita gráficos 3D (WebGL). Ábrelo en un navegador actualizado o en el navegador de los lentes.</p></div>
 </main>
-<script type="module" src="juego.js?v=20261218g"></script>
+<script type="module" src="juego.js?v=20261218h"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import * as THREE from './three.module.min.js';
-import {FICHAS, RECETA} from './datos.js?v=20261218g';
+import {FICHAS, RECETA} from './datos.js?v=20261218h';
 /* ================= utilidades ================= */
 const $ = s => document.querySelector(s);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -137,8 +137,10 @@ const listener = new THREE.AudioListener(); cam.add(listener);
 const ac = listener.context;
 let VOL = (() => { const k = localStorage.getItem('ponche-vol2'), v = +k; return k !== null && v >= 0 && v <= 1 ? v : .35; })();
 const outVol = ac.createGain(); outVol.gain.value = VOL; outVol.connect(ac.destination);
-function setVol(v) { VOL = clamp(v, 0, 1); outVol.gain.setTargetAtTime(VOL, ac.currentTime, .05); try { localStorage.setItem('ponche-vol2', VOL); } catch (e) {} if (typeof drawVol === 'function') drawVol(); document.querySelectorAll('.vol').forEach(i => { if (+i.value !== Math.round(VOL * 100)) i.value = Math.round(VOL * 100); }); }
+function setVol(v) { VOL = clamp(v, 0, 1); outVol.gain.setTargetAtTime(VOL, ac.currentTime, .05); try { localStorage.setItem('ponche-vol2', VOL); } catch (e) {} if (typeof drawVol === 'function') drawVol(); if (typeof volTxt === 'function') volTxt(); document.querySelectorAll('.vol').forEach(i => { if (+i.value !== Math.round(VOL * 100)) i.value = Math.round(VOL * 100); }); }
 document.querySelectorAll('.vol').forEach(i => { i.value = Math.round(VOL * 100); i.addEventListener('input', () => { wake(); setVol(i.value / 100); }); });
+document.querySelectorAll('.vstep').forEach(b => b.addEventListener('click', () => { wake(); setVol(Math.round((VOL + +b.dataset.d * .1) * 10) / 10); ding(+b.dataset.d > 0 ? 76 : 67); }));
+const volTxt = () => document.querySelectorAll('.vpct').forEach(e => e.textContent = Math.round(VOL * 100) + ' %'); volTxt();
 const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(outVol);
 listener.gain.disconnect(); listener.gain.connect(comp);
 const master = ac.createGain(); master.gain.value = 1; master.connect(comp);
@@ -1218,14 +1220,14 @@ function devilTick(dt, px, pz, live) {
 
 /* ================= marcador que acompaña al jugador ================= */
 const hud = new Panel(.8, .22, 1000, true); hud.mesh.position.set(0, -.36, -1); hud.mesh.visible = false; cam.add(hud.mesh);
-const volP = new Panel(.3, .14, 1000, true); volP.mesh.position.set(-.58, -.36, -1); volP.mesh.rotation.y = .35; volP.mesh.visible = false; cam.add(volP.mesh);
+const volP = new Panel(.36, .17, 1000, true); volP.mesh.position.set(-.6, -.36, -1); volP.mesh.rotation.y = .35; volP.mesh.visible = false; cam.add(volP.mesh);
 function drawVol() {
   volP.draw((x, W, H, pn) => {
     box(x, 4, 4, W - 8, H - 8, 22, 'rgba(58,13,99,.9)', '#ffd21f', 6);
-    text(x, `Volumen ${Math.round(VOL * 100)} %`, W / 2, 30, F(26), '#ffd21f');
-    box(x, 14, 52, 74, 74, 18, '#e4007c'); text(x, '−', 51, 90, F(60), '#ffffff'); pn.btns.push({id: 'volDown', x: 4, y: 44, w: 92, h: 92});
-    box(x, W - 88, 52, 74, 74, 18, '#2bd94a'); text(x, '+', W - 51, 90, F(60), '#06330f'); pn.btns.push({id: 'volUp', x: W - 98, y: 44, w: 92, h: 92});
-    box(x, 100, 80, W - 200, 18, 9, 'rgba(255,255,255,.25)'); if (VOL > 0) box(x, 100, 80, (W - 200) * VOL, 18, 9, '#ffd21f');
+    text(x, `Volumen ${Math.round(VOL * 100)} %`, W / 2, 30, F(26), '#ffd21f'); text(x, 'Apunta y aprieta el gatillo', W / 2, H - 10, M(15), '#ffffff');
+    box(x, 14, 46, 74, 74, 18, '#e4007c'); text(x, '−', 51, 84, F(60), '#ffffff'); pn.btns.push({id: 'volDown', x: 0, y: 0, w: W / 2, h: H});
+    box(x, W - 88, 46, 74, 74, 18, '#2bd94a'); text(x, '+', W - 51, 84, F(60), '#06330f'); pn.btns.push({id: 'volUp', x: W / 2, y: 0, w: W / 2, h: H});
+    box(x, 100, 74, W - 200, 18, 9, 'rgba(255,255,255,.25)'); if (VOL > 0) box(x, 100, 74, (W - 200) * VOL, 18, 9, '#ffd21f');
   });
 }
 drawVol();
