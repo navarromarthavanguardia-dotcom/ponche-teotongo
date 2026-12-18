@@ -1,5 +1,5 @@
 import * as THREE from './three.module.min.js';
-import {FICHAS, RECETA} from './datos.js?v=20261218c';
+import {FICHAS, RECETA} from './datos.js?v=20261218e';
 /* ================= utilidades ================= */
 const $ = s => document.querySelector(s);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1680,7 +1680,7 @@ function walkTick(dt) {
     if (lvl === 2 && S.hintT > 25 && !itemsDone()) { const c = figs.filter(f => f.li === lvl - 1 && !f.open && f.content in RECETA).sort((a, b) => a.pos.distanceTo(camW) - b.pos.distanceTo(camW))[0]; if (c && !c.hl.visible) { c.hl.visible = true; note('Mira: una figura brilla. ¡Ábrela!', 4); } }
   }
   if (hudMsgT > 0 && (hudMsgT -= dt) <= 0) { hudMsg = ''; drawHud(); }
-  rockTick(dt, lx, lz, !S.gate && S.ask == null && card !== 'summary' && card !== 'lost' && card !== 'restart'); // las piedras no se detienen al abrir fichas devilTick(dt, lx, lz, live); darkTick(dt, lx, lz, live); mapTick(dt, lx, lz); memoTick(dt); avatarTick(dt, lx, lz);
+  rockTick(dt, lx, lz, !S.gate && S.ask == null && card !== 'summary' && card !== 'lost' && card !== 'restart'); /* las piedras no se detienen al abrir fichas */ devilTick(dt, lx, lz, live); darkTick(dt, lx, lz, live); mapTick(dt, lx, lz); memoTick(dt); avatarTick(dt, lx, lz);
   if (S.endT > 0 && (S.endT -= dt) <= 0) { S.endT = 0; if (!card || card !== 'summary') endLevel(); }
   if (lvDone()) {
     L.exit.userData.halo.visible = true;
