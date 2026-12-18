@@ -1,5 +1,5 @@
 import * as THREE from './three.module.min.js';
-import {FICHAS, RECETA} from './datos.js?v=20261218e';
+import {FICHAS, RECETA} from './datos.js?v=20261218g';
 /* ================= utilidades ================= */
 const $ = s => document.querySelector(s);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -135,9 +135,9 @@ function cardBg(x, W, H) {
 /* ================= audio ================= */
 const listener = new THREE.AudioListener(); cam.add(listener);
 const ac = listener.context;
-let VOL = (() => { const v = +localStorage.getItem('ponche-vol'); return localStorage.getItem('ponche-vol') !== null && v >= 0 && v <= 1 ? v : .6; })();
+let VOL = (() => { const k = localStorage.getItem('ponche-vol2'), v = +k; return k !== null && v >= 0 && v <= 1 ? v : .35; })();
 const outVol = ac.createGain(); outVol.gain.value = VOL; outVol.connect(ac.destination);
-function setVol(v) { VOL = clamp(v, 0, 1); outVol.gain.setTargetAtTime(VOL, ac.currentTime, .05); try { localStorage.setItem('ponche-vol', VOL); } catch (e) {} document.querySelectorAll('.vol').forEach(i => { if (+i.value !== Math.round(VOL * 100)) i.value = Math.round(VOL * 100); }); }
+function setVol(v) { VOL = clamp(v, 0, 1); outVol.gain.setTargetAtTime(VOL, ac.currentTime, .05); try { localStorage.setItem('ponche-vol2', VOL); } catch (e) {} if (typeof drawVol === 'function') drawVol(); document.querySelectorAll('.vol').forEach(i => { if (+i.value !== Math.round(VOL * 100)) i.value = Math.round(VOL * 100); }); }
 document.querySelectorAll('.vol').forEach(i => { i.value = Math.round(VOL * 100); i.addEventListener('input', () => { wake(); setVol(i.value / 100); }); });
 const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(outVol);
 listener.gain.disconnect(); listener.gain.connect(comp);
@@ -378,7 +378,7 @@ function drawInfo() {
     if (card === 'restart') {
       box(x, 6, 6, W - 12, H - 12, 40, '#2a0a4a', '#ffd21f', 12);
       text(x, '¿Empezar de nuevo?', W / 2, 110, F(84), '#ffd21f');
-      text(x, 'El juego regresa al nivel 1', W / 2, 205, M(40), '#ffffff');
+      text(x, 'Regresas a la página de inicio', W / 2, 205, M(40), '#ffffff');
       text(x, 'para que juegue otra persona.', W / 2, 255, M(40), '#ffffff');
       box(x, 50, 380, 560, 130, 30, '#1f8f3a'); box(x, 50, 370, 560, 130, 30, '#2bd94a'); text(x, 'Sí, empezar de nuevo', 330, 435, fit(x, 'Sí, empezar de nuevo', 50, 520), '#06330f'); pn.btns.push({id: 'restartYes', x: 50, y: 360, w: 560, h: 150});
       box(x, W - 470, 380, 420, 130, 30, '#8a6d00'); box(x, W - 470, 370, 420, 130, 30, '#ffd21f'); text(x, 'No, seguir', W - 260, 435, F(52), '#6a0040'); pn.btns.push({id: 'restartNo', x: W - 470, y: 360, w: 420, h: 150});
@@ -580,6 +580,7 @@ function menuHit(h) { rc.ray.copy(h.ray); const p = menu.mesh.visible && rc.inte
 function press(h) {
   wake(); pose(h);
   if (mode !== 'play') { const b = menuHit(h); if (b) { buzz(h, .5, 40); act(b.id); } return; }
+  if (volP.mesh.visible) { rc.ray.copy(h.ray); const p = rc.intersectObject(volP.mesh)[0], b = p && volP.hit(p.uv); if (b) { buzz(h, .4, 30); setVol(Math.round((VOL + (b.id === 'volUp' ? .1 : -.1)) * 10) / 10); ding(b.id === 'volUp' ? 76 : 67); return; } }
   if (info.mesh.visible && card) { rc.ray.copy(h.ray); const p = rc.intersectObject(info.mesh)[0], b = p && info.hit(p.uv); if (b) { buzz(h, .5, 40); if (b.id === 'next') nextFromSummary(); else if (b.id === 'retry') retry3(); else if (b.id === 'restartYes') restartGame(); else if (b.id === 'restartNo') closeRestart(); else if (b.id === 'quit') { card = null; freeT = 0; drawInfo(); finish(); } else { card = null; freeT = 0; drawInfo(); if (S.reAsk && S.ask != null) { S.reAsk = false; placeAsk(); drawAsk('Ahora sí: pon el + de la pila junto al + de la linterna.'); askP.mesh.visible = true; } } return; } }
   if (card === 'lost' || card === 'restart') return;
   if (card === 'summary') { if (renderer.xr.isPresenting && performance.now() - sumAt > 1200) nextFromSummary(); return; }
@@ -750,8 +751,11 @@ function askRestart() {
 }
 function closeRestart() { const b = before || {card: null, cardT: 0, freeT: 0}; before = null; card = b.card; cardT = b.cardT; freeT = b.freeT; drawInfo(); setPanels(); }
 function restartGame() {
-  before = null; card = null; freeT = 0; try { speechSynthesis.cancel(); } catch (e) {} hands.forEach(h => letGo(h));
-  slot = 1; ready = true; startGame({gid: myId + Date.now().toString(36), slots: [1], dur: cfg.dur}); drawMenu(); setPanels();
+  // regresa a la página de presentación (sale de los lentes si hace falta) para que empiece otra persona
+  try { speechSynthesis.cancel(); } catch (e) {} music(0);
+  const go = () => location.replace(location.href.split('?')[0].split('#')[0]);
+  const ses = renderer.xr.isPresenting && renderer.xr.getSession();
+  if (ses) { ses.end().catch(() => {}).finally(() => setTimeout(go, 150)); setTimeout(go, 1500); } else go();
 }
 $('#resetBtn').addEventListener('click', e => { e.stopPropagation(); wake(); askRestart(); });
 function startSolo() { slot = 1; ready = true; startGame({gid: myId + Date.now().toString(36), slots: [1], dur: cfg.dur}); const n = +new URLSearchParams(location.search).get('nivel'); if (n === 2 || n === 3) startLevel(n); }
@@ -760,7 +764,7 @@ function startGame(m) {
   mode = 'play'; setPanels(); drawRecipe(); drawStatus(); startLevel(1); music(.13); cheer(1.2); beat();
 }
 function enter(v) {
-  wake(); view = v; $('#layer').classList.add('off'); $('#tools').hidden = v === 'vr';
+  wake(); view = v; $('#layer').classList.add('off'); document.body.classList.remove('on-pres'); dispatchEvent(new Event('resize')); $('#tools').hidden = v === 'vr';
   if (mode === 'intro') { music(.13); startSolo(); return; }
   setPanels(); drawMenu();
 }
@@ -776,6 +780,9 @@ $('#vrBtn').addEventListener('click', async () => {
 // un solo botón: si hay lentes de realidad virtual entra a los lentes; si no, juega en la pantalla (tableta o computadora)
 let vrOk = false;
 if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { vrOk = ok; }).catch(() => {});
+$('#startBtn').addEventListener('click', () => $('#playBtn').click());
+$('#howBtn').addEventListener('click', () => { $('#pres').hidden = true; $('#howto').hidden = false; $('#layer').scrollTop = 0; });
+$('#backBtn').addEventListener('click', () => { $('#howto').hidden = true; $('#pres').hidden = false; $('#layer').scrollTop = 0; });
 $('#playBtn').addEventListener('click', () => { if (vrOk) $('#vrBtn').click(); else enter('pc'); });
 
 /* ================= pantalla ================= */
@@ -1211,6 +1218,17 @@ function devilTick(dt, px, pz, live) {
 
 /* ================= marcador que acompaña al jugador ================= */
 const hud = new Panel(.8, .22, 1000, true); hud.mesh.position.set(0, -.36, -1); hud.mesh.visible = false; cam.add(hud.mesh);
+const volP = new Panel(.3, .14, 1000, true); volP.mesh.position.set(-.58, -.36, -1); volP.mesh.rotation.y = .35; volP.mesh.visible = false; cam.add(volP.mesh);
+function drawVol() {
+  volP.draw((x, W, H, pn) => {
+    box(x, 4, 4, W - 8, H - 8, 22, 'rgba(58,13,99,.9)', '#ffd21f', 6);
+    text(x, `Volumen ${Math.round(VOL * 100)} %`, W / 2, 30, F(26), '#ffd21f');
+    box(x, 14, 52, 74, 74, 18, '#e4007c'); text(x, '−', 51, 90, F(60), '#ffffff'); pn.btns.push({id: 'volDown', x: 4, y: 44, w: 92, h: 92});
+    box(x, W - 88, 52, 74, 74, 18, '#2bd94a'); text(x, '+', W - 51, 90, F(60), '#06330f'); pn.btns.push({id: 'volUp', x: W - 98, y: 44, w: 92, h: 92});
+    box(x, 100, 80, W - 200, 18, 9, 'rgba(255,255,255,.25)'); if (VOL > 0) box(x, 100, 80, (W - 200) * VOL, 18, 9, '#ffd21f');
+  });
+}
+drawVol();
 let hudMsg = '', hudMsgT = 0;
 function note(s, sec = 3) { hudMsg = s; hudMsgT = sec; drawHud(); }
 function cup(x, X, Y, on) { box(x, X, Y, 40, 46, 8, on ? '#ffd21f' : 'rgba(255,255,255,.18)'); x.lineWidth = 7; x.strokeStyle = on ? '#ffd21f' : 'rgba(255,255,255,.18)'; x.beginPath(); x.arc(X + 42, Y + 22, 11, -1.3, 1.3); x.stroke(); if (on) box(x, X + 6, Y + 6, 28, 12, 4, '#9c2a1c'); }
@@ -1709,7 +1727,7 @@ document.fonts?.ready.then(() => { ORDER.forEach(id => tagBasket(id, S.seen.incl
 const FIRE_T = [25, 70, 86, 96];
 function frame() {
   const real = clock.getDelta(), dt = Math.min(real, .05); t += dt;
-  menuBtnPoll();
+  menuBtnPoll(); volP.mesh.visible = renderer.xr.isPresenting && mode === 'play';
   signs.visible = renderer.xr.isPresenting; // en pantalla el logo ya está en la franja de arriba
   if (!renderer.xr.isPresenting && playing('walk')) { cam.position.set(0, 1.5, 0); cam.rotation.set(pitch, yaw, 0, 'YXZ'); }
   else if (!renderer.xr.isPresenting) {
