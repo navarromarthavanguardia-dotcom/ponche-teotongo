@@ -1,5 +1,5 @@
 import * as THREE from './three.module.min.js';
-import {FICHAS, RECETA} from './datos.js';
+import {FICHAS, RECETA} from './datos.js?v=20261218b';
 /* ================= utilidades ================= */
 const $ = s => document.querySelector(s);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -382,7 +382,7 @@ function drawInfo() {
       text(x, 'para que juegue otra persona.', W / 2, 255, M(40), '#ffffff');
       box(x, 50, 380, 560, 130, 30, '#1f8f3a'); box(x, 50, 370, 560, 130, 30, '#2bd94a'); text(x, 'Sí, empezar de nuevo', 330, 435, fit(x, 'Sí, empezar de nuevo', 50, 520), '#06330f'); pn.btns.push({id: 'restartYes', x: 50, y: 360, w: 560, h: 150});
       box(x, W - 470, 380, 420, 130, 30, '#8a6d00'); box(x, W - 470, 370, 420, 130, 30, '#ffd21f'); text(x, 'No, seguir', W - 260, 435, F(52), '#6a0040'); pn.btns.push({id: 'restartNo', x: W - 470, y: 360, w: 420, h: 150});
-      text(x, 'Con los lentes: botón B o Y para abrir este aviso', W / 2, 590, M(28), '#d8c8ff');
+      text(x, renderer.xr.isPresenting ? 'Aprieta otra vez B o Y para empezar de nuevo' : 'Con los lentes: botón B o Y dos veces', W / 2, 590, M(renderer.xr.isPresenting ? 34 : 28), renderer.xr.isPresenting ? '#ffd21f' : '#d8c8ff');
       return;
     }
     if (card === 'lost') {
@@ -745,7 +745,7 @@ function menuBtnPoll() {
 function askRestart() {
   if (mode !== 'play' && mode !== 'results') return;
   if (mode === 'results') return restartGame();
-  if (card === 'restart') return closeRestart();
+  if (card === 'restart') return renderer.xr.isPresenting ? restartGame() : closeRestart();
   before = {card, cardT, freeT}; card = 'restart'; cardT = 1e9; freeT = 1e9; flash = null; show3d.clear(); setPanels(); placeFront(); drawInfo(); ding(67, 72);
 }
 function closeRestart() { const b = before || {card: null, cardT: 0, freeT: 0}; before = null; card = b.card; cardT = b.cardT; freeT = b.freeT; drawInfo(); setPanels(); }
