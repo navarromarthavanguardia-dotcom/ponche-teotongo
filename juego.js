@@ -1,5 +1,5 @@
 import * as THREE from './three.module.min.js';
-import {FICHAS, RECETA} from './datos.js?v=20261218b';
+import {FICHAS, RECETA} from './datos.js?v=20261218c';
 /* ================= utilidades ================= */
 const $ = s => document.querySelector(s);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1680,7 +1680,7 @@ function walkTick(dt) {
     if (lvl === 2 && S.hintT > 25 && !itemsDone()) { const c = figs.filter(f => f.li === lvl - 1 && !f.open && f.content in RECETA).sort((a, b) => a.pos.distanceTo(camW) - b.pos.distanceTo(camW))[0]; if (c && !c.hl.visible) { c.hl.visible = true; note('Mira: una figura brilla. ¡Ábrela!', 4); } }
   }
   if (hudMsgT > 0 && (hudMsgT -= dt) <= 0) { hudMsg = ''; drawHud(); }
-  rockTick(dt, lx, lz, live); devilTick(dt, lx, lz, live); darkTick(dt, lx, lz, live); mapTick(dt, lx, lz); memoTick(dt); avatarTick(dt, lx, lz);
+  rockTick(dt, lx, lz, !S.gate && S.ask == null && card !== 'summary' && card !== 'lost' && card !== 'restart'); // las piedras no se detienen al abrir fichas devilTick(dt, lx, lz, live); darkTick(dt, lx, lz, live); mapTick(dt, lx, lz); memoTick(dt); avatarTick(dt, lx, lz);
   if (S.endT > 0 && (S.endT -= dt) <= 0) { S.endT = 0; if (!card || card !== 'summary') endLevel(); }
   if (lvDone()) {
     L.exit.userData.halo.visible = true;
@@ -1755,4 +1755,4 @@ function frame() {
   swayFlags(t); musicTick(); renderer.render(scene, cam);
 }
 reset(); setPanels(); resize(); renderer.setAnimationLoop(frame);
-if (location.hostname === 'localhost') window.__t = {S, hands, targets, press, drop, act, cam, peers, figs, LEVELS, rig, openFig, endLevel, nextFromSummary, startLevel, goKitchen, keys, memoOpen, info, suspense, musicOn: () => musicOn, bellMode: () => bellMode, bellFile, audioPeak: () => { const a = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(a); return Math.max(...a.map(Math.abs)); }, bellTest: v => bell(v), pilas, imps, pickPila, pilaAnswer, toggleTorch, askP, walkable, avatars, figs3, get gslots() { return gslots; }, names, get S2() { return {gate: S.gate, endT: S.endT}; }, get card() { return card; }, get lvl() { return lvl; }, set yaw(v) { yaw = v; }, get o() { return {mode, phase, slot, ready, online, card, freeT, results, gslots, view}; }, skip() { freeT = 0; }, closeCard() { card = null; freeT = 0; drawInfo(); }};
+if (location.hostname === 'localhost') window.__t = {S, rocks, hands, targets, press, drop, act, cam, peers, figs, LEVELS, rig, openFig, endLevel, nextFromSummary, startLevel, goKitchen, keys, memoOpen, info, suspense, musicOn: () => musicOn, bellMode: () => bellMode, bellFile, audioPeak: () => { const a = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(a); return Math.max(...a.map(Math.abs)); }, bellTest: v => bell(v), pilas, imps, pickPila, pilaAnswer, toggleTorch, askP, walkable, avatars, figs3, get gslots() { return gslots; }, names, get S2() { return {gate: S.gate, endT: S.endT}; }, get card() { return card; }, get lvl() { return lvl; }, set yaw(v) { yaw = v; }, get o() { return {mode, phase, slot, ready, online, card, freeT, results, gslots, view}; }, skip() { freeT = 0; }, closeCard() { card = null; freeT = 0; drawInfo(); }};
