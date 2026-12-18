@@ -135,11 +135,15 @@ function cardBg(x, W, H) {
 /* ================= audio ================= */
 const listener = new THREE.AudioListener(); cam.add(listener);
 const ac = listener.context;
-const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(ac.destination);
+let VOL = (() => { const v = +localStorage.getItem('ponche-vol'); return localStorage.getItem('ponche-vol') !== null && v >= 0 && v <= 1 ? v : .6; })();
+const outVol = ac.createGain(); outVol.gain.value = VOL; outVol.connect(ac.destination);
+function setVol(v) { VOL = clamp(v, 0, 1); outVol.gain.setTargetAtTime(VOL, ac.currentTime, .05); try { localStorage.setItem('ponche-vol', VOL); } catch (e) {} document.querySelectorAll('.vol').forEach(i => { if (+i.value !== Math.round(VOL * 100)) i.value = Math.round(VOL * 100); }); }
+document.querySelectorAll('.vol').forEach(i => { i.value = Math.round(VOL * 100); i.addEventListener('input', () => { wake(); setVol(i.value / 100); }); });
+const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(outVol);
 listener.gain.disconnect(); listener.gain.connect(comp);
 const master = ac.createGain(); master.gain.value = 1; master.connect(comp);
 const meter = ac.createAnalyser(); meter.fftSize = 1024; comp.connect(meter);
-const bellBus = ac.createDynamicsCompressor(); bellBus.threshold.value = -3; bellBus.ratio.value = 12; bellBus.attack.value = .001; bellBus.connect(ac.destination); bellBus.connect(meter);
+const bellBus = ac.createDynamicsCompressor(); bellBus.threshold.value = -3; bellBus.ratio.value = 12; bellBus.attack.value = .001; bellBus.connect(outVol); bellBus.connect(meter);
 function wake() { if (ac.state !== 'running') ac.resume().catch(() => {}); }
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, wake, {capture: true, passive: true});
 function noise(dur, freq, vol, type, sweep) {
@@ -214,7 +218,7 @@ function musicTick() {
 function music(level) { musicOn = level > 0; musicGain.gain.setTargetAtTime(level, ac.currentTime, .3); }
 function say(txt, devil) {
   if (!cfg.voces || !('speechSynthesis' in window)) return;
-  try { const go = () => { const u = new SpeechSynthesisUtterance(txt.replace(/[¡!]/g, '')); u.lang = 'es-MX'; if (esVoice) u.voice = esVoice; u.rate = 1.2; u.pitch = devil ? .4 : 1.3; speechSynthesis.speak(u); }; if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(go, 150); } else go(); } catch (e) {}
+  try { const go = () => { const u = new SpeechSynthesisUtterance(txt.replace(/[¡!]/g, '')); u.lang = 'es-MX'; u.volume = VOL; if (esVoice) u.voice = esVoice; u.rate = 1.2; u.pitch = devil ? .4 : 1.3; speechSynthesis.speak(u); }; if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(go, 150); } else go(); } catch (e) {}
 }
 
 
@@ -371,6 +375,27 @@ const STEPS = {
 let card = null, cardT = 0, freeT = 0, flash = null, flashT = 0;
 function drawInfo() {
   info.draw((x, W, H, pn) => {
+    if (card === 'restart') {
+      box(x, 6, 6, W - 12, H - 12, 40, '#2a0a4a', '#ffd21f', 12);
+      text(x, '¿Empezar de nuevo?', W / 2, 110, F(84), '#ffd21f');
+      text(x, 'El juego regresa al nivel 1', W / 2, 205, M(40), '#ffffff');
+      text(x, 'para que juegue otra persona.', W / 2, 255, M(40), '#ffffff');
+      box(x, 50, 380, 560, 130, 30, '#1f8f3a'); box(x, 50, 370, 560, 130, 30, '#2bd94a'); text(x, 'Sí, empezar de nuevo', 330, 435, fit(x, 'Sí, empezar de nuevo', 50, 520), '#06330f'); pn.btns.push({id: 'restartYes', x: 50, y: 360, w: 560, h: 150});
+      box(x, W - 470, 380, 420, 130, 30, '#8a6d00'); box(x, W - 470, 370, 420, 130, 30, '#ffd21f'); text(x, 'No, seguir', W - 260, 435, F(52), '#6a0040'); pn.btns.push({id: 'restartNo', x: W - 470, y: 360, w: 420, h: 150});
+      text(x, 'Con los lentes: botón B o Y para abrir este aviso', W / 2, 590, M(28), '#d8c8ff');
+      return;
+    }
+    if (card === 'lost') {
+      box(x, 6, 6, W - 12, H - 12, 40, '#2a0a4a', '#ff3048', 12);
+      text(x, '¡Perdiste!', W / 2, 100, F(96), '#ff4f6a');
+      text(x, 'Se acabó la batería de tu linterna', W / 2, 190, M(40), '#ffffff');
+      text(x, `Juntaste ${S.pilas} de ${META_PILAS} pilas`, W / 2, 250, M(36), '#ffd21f');
+      text(x, '¿Quieres intentar otra vez el nivel 3?', W / 2, 330, F(44), '#ffffff');
+      box(x, 70, 410, 500, 120, 30, '#1f8f3a'); box(x, 70, 400, 500, 120, 30, '#2bd94a'); text(x, '¡Sí, otra vez!', 320, 460, F(54), '#06330f'); pn.btns.push({id: 'retry', x: 70, y: 390, w: 500, h: 140});
+      box(x, W - 470, 410, 400, 120, 30, '#8a6d00'); box(x, W - 470, 400, 400, 120, 30, '#ffd21f'); text(x, 'Terminar', W - 270, 460, F(52), '#6a0040'); pn.btns.push({id: 'quit', x: W - 470, y: 390, w: 400, h: 140});
+      text(x, 'Empiezas el nivel 3 desde el inicio, con tus puntos', W / 2, 590, M(30), '#d8c8ff');
+      return;
+    }
     if (card === 'summary' && summary) {
       box(x, 6, 6, W - 12, H - 12, 40, '#d61a78', '#ffd21f', 12);
       text(x, summary.title, W / 2, 92, F(82), '#ffd21f');
@@ -378,7 +403,8 @@ function drawInfo() {
       text(x, 'Aprendiste sobre:', W / 2, 252, F(36), '#ffd21f');
       wrap(x, summary.learned.join(' · ') || '¡Abre más figuras en el próximo nivel!', 90, 300, W - 180, 44, '700 34px Montserrat, system-ui, sans-serif', '#ffffff', 3);
       text(x, 'Sigue: ' + summary.next, W / 2, 470, fit(x, 'Sigue: ' + summary.next, 44, W - 120), '#ffd21f');
-      box(x, W / 2 - 230, 520, 460, 110, 30, '#c99a00'); box(x, W / 2 - 230, 510, 460, 110, 30, '#ffd21f'); text(x, lvl === 3 ? '¡Ver mis puntos!' : '¡Vamos!', W / 2, 566, F(lvl === 3 ? 50 : 60), '#6a0040'); pn.btns.push({id: 'next', x: W / 2 - 230, y: 500, w: 460, h: 130});
+      const bl = lvl === 3 ? '¡Ver mis puntos!' : `¡Vamos al nivel ${lvl + 1}!`;
+      box(x, W / 2 - 300, 520, 600, 110, 30, '#c99a00'); box(x, W / 2 - 300, 510, 600, 110, 30, '#ffd21f'); text(x, bl, W / 2, 566, fit(x, bl, 56, 560), '#6a0040'); pn.btns.push({id: 'next', x: W / 2 - 300, y: 500, w: 600, h: 130});
       return;
     }
     if (card) {
@@ -409,7 +435,7 @@ function drawInfo() {
     lines.forEach((l, i) => text(x, l, W / 2, 315 + i * 56, M(40), '#ffffff'));
     if (phase === 'stir') { box(x, 180, 560, W - 360, 34, 17, 'rgba(255,255,255,.25)'); box(x, 180, 560, Math.max(34, (W - 360) * S.stir), 34, 17, '#ffd21f'); }
   });
-  show3d.visible = !!card && card !== 'summary';
+  show3d.visible = !!card && card !== 'summary' && card !== 'lost' && card !== 'restart';
   info.mesh.visible = mode === 'play' && (phase !== 'walk' || !!card || !!flash);
 }
 function drawRecipe() {
@@ -448,7 +474,7 @@ function speak(t) {
   if (!cfg.voces || !('speechSynthesis' in window)) return;
   try {
     const parts = t.replace(/°C/g, 'grados').replace(/·/g, '.').split(/(?<=[.!?])\s+/).filter(x => x.trim());
-    const go = () => { if (!esVoice) pickVoice(); for (const p of parts) { const u = new SpeechSynthesisUtterance(p); u.lang = 'es-MX'; if (esVoice) u.voice = esVoice; u.rate = 1; speechSynthesis.speak(u); } };
+    const go = () => { if (!esVoice) pickVoice(); for (const p of parts) { const u = new SpeechSynthesisUtterance(p); u.lang = 'es-MX'; u.volume = VOL; if (esVoice) u.voice = esVoice; u.rate = 1; speechSynthesis.speak(u); } };
     clearTimeout(speakT);
     // si ya estaba hablando, primero calla y espera un momento: si no, el navegador se salta lo nuevo
     if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); speakT = setTimeout(go, 150); } else go();
@@ -554,8 +580,9 @@ function menuHit(h) { rc.ray.copy(h.ray); const p = menu.mesh.visible && rc.inte
 function press(h) {
   wake(); pose(h);
   if (mode !== 'play') { const b = menuHit(h); if (b) { buzz(h, .5, 40); act(b.id); } return; }
-  if (info.mesh.visible && card) { rc.ray.copy(h.ray); const p = rc.intersectObject(info.mesh)[0], b = p && info.hit(p.uv); if (b) { buzz(h, .5, 40); if (b.id === 'next') nextFromSummary(); else { card = null; freeT = 0; drawInfo(); if (S.reAsk && S.ask != null) { S.reAsk = false; placeAsk(); drawAsk('Ahora sí: pon el + de la pila junto al + de la linterna.'); askP.mesh.visible = true; } } return; } }
-  if (card === 'summary') return;
+  if (info.mesh.visible && card) { rc.ray.copy(h.ray); const p = rc.intersectObject(info.mesh)[0], b = p && info.hit(p.uv); if (b) { buzz(h, .5, 40); if (b.id === 'next') nextFromSummary(); else if (b.id === 'retry') retry3(); else if (b.id === 'restartYes') restartGame(); else if (b.id === 'restartNo') closeRestart(); else if (b.id === 'quit') { card = null; freeT = 0; drawInfo(); finish(); } else { card = null; freeT = 0; drawInfo(); if (S.reAsk && S.ask != null) { S.reAsk = false; placeAsk(); drawAsk('Ahora sí: pon el + de la pila junto al + de la linterna.'); askP.mesh.visible = true; } } return; } }
+  if (card === 'lost' || card === 'restart') return;
+  if (card === 'summary') { if (renderer.xr.isPresenting && performance.now() - sumAt > 1200) nextFromSummary(); return; }
   if (phase === 'walk' && S.ask != null && askP.mesh.visible) { rc.ray.copy(h.ray); const p = rc.intersectObject(askP.mesh)[0], b = p && askP.hit(p.uv); if (b) { buzz(h, .5, 40); pilaAnswer(b.id); } return; }
   if (phase === 'walk') { const t = aimAt(h, accepts(h)); if (!t) return; buzz(h, .6, 50); if (t.kind === 'pila') pickPila(t.p); else if (t.kind === 'figure') (lvl === 1 ? memoOpen : openFig)(t.fig); else if (t.kind === 'sign') openCard(t.id); else if (t.kind === 'exit') useExit(); return; }
   if (h.held) { if (h === mouse) drop(h); return; }
@@ -708,13 +735,32 @@ function act(id) {
   if (id === 'ready' && mode === 'lobby' && slot) { ready = true; ding(72, 79); beat(); drawMenu(); lobbyTick(); }
   if (id === 'again' && mode === 'results') { startSolo(); }
 }
+let before = null, byLatch = false;
+// con lentes: el botón B (control derecho) o Y (izquierdo) abre el aviso para empezar de nuevo
+function menuBtnPoll() {
+  if (!renderer.xr.isPresenting) return; let down = false;
+  for (const src of renderer.xr.getSession()?.inputSources || []) if (src.gamepad?.buttons[5]?.pressed) down = true;
+  if (down && !byLatch) askRestart(); byLatch = down;
+}
+function askRestart() {
+  if (mode !== 'play' && mode !== 'results') return;
+  if (mode === 'results') return restartGame();
+  if (card === 'restart') return closeRestart();
+  before = {card, cardT, freeT}; card = 'restart'; cardT = 1e9; freeT = 1e9; flash = null; show3d.clear(); setPanels(); placeFront(); drawInfo(); ding(67, 72);
+}
+function closeRestart() { const b = before || {card: null, cardT: 0, freeT: 0}; before = null; card = b.card; cardT = b.cardT; freeT = b.freeT; drawInfo(); setPanels(); }
+function restartGame() {
+  before = null; card = null; freeT = 0; try { speechSynthesis.cancel(); } catch (e) {} hands.forEach(h => letGo(h));
+  slot = 1; ready = true; startGame({gid: myId + Date.now().toString(36), slots: [1], dur: cfg.dur}); drawMenu(); setPanels();
+}
+$('#resetBtn').addEventListener('click', e => { e.stopPropagation(); wake(); askRestart(); });
 function startSolo() { slot = 1; ready = true; startGame({gid: myId + Date.now().toString(36), slots: [1], dur: cfg.dur}); const n = +new URLSearchParams(location.search).get('nivel'); if (n === 2 || n === 3) startLevel(n); }
 function startGame(m) {
   reset(); gid = String(m.gid); gslots = m.slots.filter(s => [1, 2, 3].includes(s)); gameDur = clamp(+m.dur || 300, 60, 900); results = {};
   mode = 'play'; setPanels(); drawRecipe(); drawStatus(); startLevel(1); music(.13); cheer(1.2); beat();
 }
 function enter(v) {
-  wake(); view = v; $('#layer').classList.add('off');
+  wake(); view = v; $('#layer').classList.add('off'); $('#tools').hidden = v === 'vr';
   if (mode === 'intro') { music(.13); startSolo(); return; }
   setPanels(); drawMenu();
 }
@@ -746,7 +792,7 @@ new ResizeObserver(resize).observe(stage);
 /* ================= niveles 1 a 3: caminar por San Miguel Teotongo ================= */
 const LEVELS = [
   {card: 'mercado', obs: [...[-4, -7.6, -11.2, -14.8, -18.4].flatMap(z => [[-5.2, z, 1.55], [5.2, z, 1.55]])], X: 100, hw: 7, len: 22, slope: 0, fog: 34, items: {tejocote: 2, guayaba: 2}, extra: ['chile', 'chile', 'jitomate', 'jitomate', 'aguacate', 'aguacate', 'limon', 'limon'], n: 12, next: 'Nivel 2 · La calle empinada'},
-  {card: 'calle', X: 200, hw: 5.4, len: 36, slope: .1, curb: 3, fog: 70, items: {cana: 2, tamarindo: 2, piloncillo: 1}, extra: ['aguacate', 'carbon', 'jarrito'], n: 15, rocks: true, next: 'Nivel 3 · La plaza del museo'},
+  {card: 'calle', X: 200, hw: 5.4, len: 36, slope: .1, curb: 3, fog: 70, items: {cana: 2, tamarindo: 2, piloncillo: 1}, extra: ['aguacate', 'carbon', 'jarrito'], n: 15, rocks: true, next: 'Nivel 3 · Las calles oscuras'},
   {card: 'oscuras', X: 300, hw: 22, len: 42.5, slope: 0, fog: 13, items: {}, extra: [], n: 0, dark: true, next: '¡Ver mis puntos!'},
 ];
 let lvl = 0, L = null, yaw = 0, pitch = 0;
@@ -1038,7 +1084,7 @@ function closeFig(f) { f.open = false; f.anim = null; f.g.visible = true; f.g.sc
 /* ================= vidas, piedras de tezontle y diablito ================= */
 const hurt = new THREE.Mesh(new THREE.SphereGeometry(.25, 12, 8), new THREE.MeshBasicMaterial({color: 0xff2040, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, fog: false})); hurt.renderOrder = 999; cam.add(hurt);
 let hurtT = 0, hurtCol = 0xff2040;
-const NOTE = {diablito: '¡Te alcanzó un diablito! Perdiste una taza de ponche.', tezontle: '¡Te alcanzó una piedra de tezontle! Súbete a la banqueta.', pastorela: '¡El diablito te alcanzó y se llevó un ingrediente!', carbon: '¡Carbón! Perdiste una taza de ponche.'};
+const NOTE = {diablito: '¡Te alcanzó un diablito! Perdiste una taza de ponche.', tezontle: '¡Te alcanzó una piedra de tezontle! Hazte a un lado cuando veas que viene.', pastorela: '¡El diablito te alcanzó y se llevó un ingrediente!', carbon: '¡Carbón! Perdiste una taza de ponche.'};
 function loseLife(kind) {
   if (S.inv > 0 || S.frozen > 0) return false;
   S.inv = 2.2; S.lives--; if (kind === 'carbon') S.coal++; else S.hits++;
@@ -1048,7 +1094,7 @@ function loseLife(kind) {
   score(); drawHud(); beat(); return true;
 }
 const rockTex = canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#9b3420'; x.fillRect(0, 0, w, h); for (let k = 0; k < 90; k++) { x.fillStyle = `rgba(40,8,4,${rnd(.4, .8)})`; x.beginPath(); x.arc(rnd(0, w), rnd(0, h), rnd(1.5, 5), 0, 7); x.fill(); } });
-const rocks = Array.from({length: 5}, () => {
+const rocks = Array.from({length: 9}, () => {
   const g = new THREE.IcosahedronGeometry(.34, 1), p = g.attributes.position;
   for (let k = 0; k < p.count; k++) { wv.fromBufferAttribute(p, k).multiplyScalar(rnd(.85, 1.12)); p.setXYZ(k, wv.x, wv.y, wv.z); }
   g.computeVertexNormals(); const m = new THREE.Mesh(g, lam({map: rockTex, flatShading: true})); m.visible = false; scene.add(m);
@@ -1064,10 +1110,10 @@ function rockTick(dt, px, pz, live) {
     if (r.z > 3) { r.on = false; r.m.visible = false; continue; }
     const d = Math.hypot(px - r.x, pz - r.z);
     if (live && (r.snd -= dt) <= 0) { r.snd = .3; const v = clamp(1 - d / 16, 0, 1); if (v > 0 && ac.state === 'running') noise(.08, 240, v * .9, 'lowpass'); }
-    if (live && Math.abs(px) < L.curb && Math.abs(px - r.x) < .62 && Math.abs(pz - r.z) < .55 && loseLife('tezontle')) { r.on = false; r.m.visible = false; }
+    if (live && Math.abs(px - r.x) < .62 && Math.abs(pz - r.z) < .55 && loseLife('tezontle')) { r.on = false; r.m.visible = false; }
   }
   if (!live || !L.rocks) return;
-  if ((rockT -= dt) <= 0) { rockT = rnd(2.4, 4.2); const r = rocks.find(q => !q.on); if (r) { r.on = true; r.m.visible = true; r.x = Math.random() < .5 && Math.abs(px) < L.curb ? clamp(px + rnd(-.4, .4), -2.4, 2.4) : rnd(-2.4, 2.4); r.z = -L.len - .5; r.v = rnd(2.6, 3.4); r.snd = 0; } }
+  if ((rockT -= dt) <= 0) { rockT = rnd(2.4, 4.2); const W = L.hw - .5, r = rocks.find(q => !q.on); if (r) { r.on = true; r.m.visible = true; r.x = Math.random() < .5 ? clamp(px + rnd(-.4, .4), -W, W) : rnd(-W, W); r.z = -L.len - .5; r.v = rnd(2.6, 3.4); r.snd = 0; } }
 }
 const devil = new THREE.Group(); devil.visible = false; scene.add(devil);
 {
@@ -1098,7 +1144,7 @@ const bellWav = (() => {
 })();
 const bellEls = [0, 1, 2, 3].map(() => { const e = new Audio(bellWav); e.preload = 'auto'; return e; }); let bellK = 0;
 let bellMode = localStorage.getItem('teotongoBell') || 'web';   // 'web' = audio del juego, 'wav' = archivo de respaldo
-function bellFile(v, up = 1) { const e = bellEls[bellK++ % bellEls.length]; e.volume = clamp(v, 0, 1); e.preservesPitch = false; e.playbackRate = clamp(up, .5, 2); e.currentTime = 0; e.play().catch(() => {}); }
+function bellFile(v, up = 1) { const e = bellEls[bellK++ % bellEls.length]; e.volume = clamp(v * VOL, 0, 1); e.preservesPitch = false; e.playbackRate = clamp(up, .5, 2); e.currentTime = 0; e.play().catch(() => {}); }
 // suspenso: violines en trémolo, disonantes, que suben poco a poco (sonido de película de misterio), a volumen moderado
 let bellMute = 0;
 function violin(m, t, dur, vol, out, glide = 0) {
@@ -1202,7 +1248,7 @@ function openFig(f) {
   else note('Esta figura estaba vacía. ¡Sigue buscando!', 2.2);
   push3(); score(); drawHud(); beat();
 }
-let exitArm = 0, summary = null;
+let exitArm = 0, summary = null, sumAt = 0;
 function useExit() {
   const miss = Object.entries(L.items).reduce((a, [id, n]) => a + Math.max(0, n - (S.lvGot[id] || 0)), 0), noBal = lvl === 1 && S.pairs < PAIRS;
   if (lvl === 3 && shared()) { const l = left3(); if (l && exitArm <= 0) { exitArm = 6; note(`Aún quedan ${l} ingredientes. Toca el arco otra vez para salir.`, 6); return; } return endLevel(); }
@@ -1214,7 +1260,7 @@ function endLevel() {
   const total = lvl === 1 ? PAIRS : Object.values(L.items).reduce((a, b) => a + b, 0), got = lvl === 1 ? S.pairs : Object.entries(L.items).reduce((a, [id, n]) => a + Math.min(n, S.lvGot[id] || 0), 0);
   summary = {title: `¡Nivel ${lvl} completo!`, got, total, what: lvl === 1 ? `parejas en ${S.tries} intentos` : 'ingredientes', learned: S.seen.filter(id => S.lvSeen.includes(id)).map(id => FICHAS[id].nombre.replace(/Nivel \d · /, '')), next: L.next};
   S.levels++; if (lvDone()) S.full++; rocks.forEach(r => { r.on = false; r.m.visible = false; }); devil.visible = false;
-  card = 'summary'; cardT = 1e9; freeT = 1e9; flash = null; show3d.clear(); placeFront(); drawInfo(); cheer(1.4); ding(72, 76, 79, 84); speak(`Nivel ${lvl} completo. Sigue: ${L.next}`);
+  card = 'summary'; sumAt = performance.now(); cardT = 1e9; freeT = 1e9; flash = null; show3d.clear(); placeFront(); drawInfo(); cheer(1.4); ding(72, 76, 79, 84); speak(lvl < 3 ? `Nivel ${lvl} completo. Presiona el botón: vamos al nivel ${lvl + 1}.` : `Nivel ${lvl} completo. Presiona el botón para ver tus puntos.`);
 }
 function nextFromSummary() {
   card = null; freeT = 0; summary = null; drawInfo();
@@ -1398,10 +1444,17 @@ function toggleTorch(force) {
   if (want && S.bat <= 0) { note('¡Sin batería! Sigue la flecha amarilla para encontrar una pila.', 4); speak('Sin batería. Sigue la flecha para encontrar una pila.'); ding(55, 50); S.hintT = Math.max(S.hintT, 26); lampEl.classList.remove('flash'); void lampEl.offsetWidth; lampEl.classList.add('flash'); drawHud(); return; }
   S.torch = want; ding(want ? 79 : 67); drawHud();
 }
+function lose3() {
+  if (lvl !== 3 || card === 'lost' || S.done) return;
+  S.torch = false; S.lost3 = (S.lost3 || 0) + 1; S.ask = null; askP.mesh.visible = false;
+  card = 'lost'; cardT = 1e9; freeT = 1e9; flash = null; show3d.clear(); placeFront(); drawInfo(); suspense();
+  speak('Se acabó la batería. Perdiste. ¿Quieres intentar otra vez el nivel 3?');
+}
+function retry3() { card = null; freeT = 0; S.bat = 60; S.pilas = 0; S.inv = 0; drawInfo(); startLevel(3); }
 function batWarn(prev) {
   if (prev > 50 && S.bat <= 50) { note('Tu linterna va a la mitad de batería.', 3); speak('Tu linterna va a la mitad.'); ding(72, 67); }
   if (prev > 20 && S.bat <= 20) { note('¡Batería baja! Busca pilas o apaga la linterna.', 4); speak('¡Batería baja! Busca pilas.'); ding(76, 72, 76, 72); }
-  if (prev > 0 && S.bat <= 0) { S.torch = false; note('Se acabó la batería. Busca una pila con la luz de la luna.', 5); speak('Se acabó la batería. Busca una pila.'); ding(60, 55, 50); }
+  if (prev > 0 && S.bat <= 0) lose3();
 }
 // pilas por el barrio
 const pilas = PILAS_AT.map(([x, z], k) => {
@@ -1604,7 +1657,7 @@ function moveRig(dx, dz) {
   rig.position.x += nx - lx; rig.position.z += nz - lz; camW.x += nx - lx; camW.z += nz - lz;
 }
 function walkTick(dt) {
-  const frozen = S.frozen > 0, sp = 2.1 * dt;
+  const frozen = S.frozen > 0 || card === 'summary' || card === 'lost' || card === 'restart', sp = 2.1 * dt;
   if (renderer.xr.isPresenting) {
     const ses = renderer.xr.getSession(); let mx = 0, my = 0, turn = 0;
     for (const src of ses?.inputSources || []) { const a = src.gamepad?.axes; if (!a || a.length < 4) continue; if (src.handedness === 'right') turn = a[2]; else { mx = a[2]; my = a[3]; } }
@@ -1636,6 +1689,7 @@ function walkTick(dt) {
     else if (!card && !S.doneT) { S.doneT = L.dark ? 3.5 : 4; if (!L.dark) { note('¡Nivel completo! En un momento pasas al siguiente…', 4); ding(72, 79, 84); } }
     else if (!card && S.doneT > 0 && (S.doneT -= dt) <= 0) { S.doneT = -1; if (L.dark) finish(); else endLevel(); }
   }
+  if (card === 'summary' || card === 'lost' || card === 'restart') placeFront();
   if (L.exit.userData.halo.visible) L.exit.userData.halo.material.opacity = .6 + Math.sin(t * 4) * .3;
   for (const f of figs) {
     if (f.hl.visible) f.hl.material.opacity = .55 + Math.sin(t * 5) * .35;
@@ -1655,6 +1709,7 @@ document.fonts?.ready.then(() => { ORDER.forEach(id => tagBasket(id, S.seen.incl
 const FIRE_T = [25, 70, 86, 96];
 function frame() {
   const real = clock.getDelta(), dt = Math.min(real, .05); t += dt;
+  menuBtnPoll();
   signs.visible = renderer.xr.isPresenting; // en pantalla el logo ya está en la franja de arriba
   if (!renderer.xr.isPresenting && playing('walk')) { cam.position.set(0, 1.5, 0); cam.rotation.set(pitch, yaw, 0, 'YXZ'); }
   else if (!renderer.xr.isPresenting) {

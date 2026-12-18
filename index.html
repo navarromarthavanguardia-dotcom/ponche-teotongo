@@ -41,6 +41,10 @@ label{font-weight:800;font-size:13px;color:var(--yel)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tres{background:rgba(255,255,255,.14);border:2px solid var(--yel);border-radius:14px;padding:10px 14px;text-align:start;font-size:15px;line-height:1.4;margin:10px 0}
 .pc{font-size:12px;opacity:.85;margin:8px 0 0}
+#tools{position:absolute;top:10px;right:10px;z-index:6;display:flex;gap:8px;align-items:center}#tools[hidden]{display:none}
+.vbox{display:flex;align-items:center;gap:6px;background:rgba(42,10,74,.85);border:2px solid #ffd21f;border-radius:14px;padding:6px 10px;font-size:20px}
+.vol{width:150px;accent-color:#e4007c;height:28px}
+#resetBtn{min-height:46px;padding:0 16px;border:2px solid #fff;border-radius:14px;background:#e4007c;color:#fff;font-family:"Lilita One",Montserrat,sans-serif;font-size:20px;cursor:pointer}
 #lampBtn{position:absolute;right:18px;bottom:22px;display:none;min-width:120px;min-height:64px;border:3px solid #fff;border-radius:18px;background:#ffd21f;color:#6a0040;font-family:"Lilita One",Montserrat,sans-serif;font-size:22px;z-index:5;cursor:pointer}
 #lampBtn[data-s=on]{background:#fff1c8;box-shadow:0 0 22px #ffd21f}
 #lampBtn[data-s=empty]{background:#ff3048;color:#fff}
@@ -58,6 +62,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <header><img src="logo.png" alt="Gobierno de la Ciudad de México · SECTEI · Centro de Innovación Comunitaria"></header>
 <main id="stage">
   <canvas id="c"></canvas>
+  <div id="tools" hidden><label class="vbox" aria-label="Volumen"><span>🔈</span><input type="range" class="vol" min="0" max="100" step="5" aria-label="Volumen"><span>🔊</span></label><button id="resetBtn" type="button">Reiniciar</button></div>
   <div id="layer">
     <section class="card">
       <p class="kick">Juego en 3D · Posada Científica y Cultural</p>
@@ -65,17 +70,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <p>Recorre el barrio de San Miguel Teotongo en 3 niveles. Encuentra los ingredientes del ponche escondidos en las figuras navideñas y, en la noche, las pilas para tu linterna.</p>
       <ul>
         <li><b>Nivel 1:</b> el memorama del mercado. <b>Nivel 2:</b> la calle empinada, con piedras de tezontle. <b>Nivel 3:</b> las calles oscuras: junta 5 pilas para tu linterna y escapa de los diablitos.</li>
-        <li><b>En tableta:</b> la palanca amarilla de la pantalla para caminar, desliza el dedo para mirar, toca las figuras para abrirlas y el botón «Linterna» para prenderla.</li>
-        <li><b>Con los lentes:</b> palanca izquierda para caminar, palanca derecha para girar y gatillo para abrir figuras y tocar botones, y botón de agarre para la linterna.</li>
+        <li><b>En tableta:</b> la palanca amarilla de la pantalla para caminar, desliza el dedo para mirar, toca las figuras para abrirlas y el botón «Linterna» para prenderla. Arriba a la derecha cambias el volumen y con «Reiniciar» empieza otra persona.</li>
+        <li><b>Con los lentes:</b> palanca izquierda para caminar, palanca derecha para girar y gatillo para abrir figuras y tocar botones, botón de agarre para la linterna y botón B o Y para empezar de nuevo con otra persona. El volumen se cambia con los botones de los lentes.</li>
         <li>Tienes 3 tazas de ponche como vidas. Cada ingrediente abre una ficha «¿Sabías que…?» y el reloj espera mientras la lees.</li>
       </ul>
       <p class="warn" id="vrWarn">Antes de ponerte los lentes, deja libre un espacio de 2 × 2 metros. Los niños juegan con un adulto al lado.</p>
       <div class="opts">
         <div><label>Tiempo máximo</label><div class="seg" data-k="dur"><button data-v="360">6 min</button><button data-v="480">8 min</button><button data-v="600">10 min</button></div></div>
+        <div><label>Volumen</label><input type="range" class="vol" min="0" max="100" step="5" aria-label="Volumen"></div>
         <div><label>Leer en voz alta</label><div class="seg" data-k="voces"><button data-v="1">Sí</button><button data-v="0">No</button></div></div>
       </div>
       <button class="btn" id="playBtn" type="button">¡A jugar!</button>
-      <button id="pcBtn" type="button" hidden></button><button id="vrBtn" type="button" hidden></button>
+            <button id="pcBtn" type="button" hidden></button><button id="vrBtn" type="button" hidden></button>
       <p class="pc">En computadora: W y S o flechas para avanzar, A y D para girar o arrastra con el mouse; clic para abrir; F para la linterna.</p>
       <p id="net">SECTEI · Centro de Innovación Comunitaria</p>
     </section>
